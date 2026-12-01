@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Calorie Tracker" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Daily Calorie Tracker</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #0f766e;
+      --primary-light: #ccfbf1;
+      --primary-dark: #115e59;
+      --danger: #dc2626;
+      --warn: #d97706;
+      --protein: #2563eb;
+      --carbs: #d97706;
+      --fat: #db2777;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 14px 14px 24px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .topbar h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .icon-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .icon-btn:active { transform: scale(0.97); }
+
+    /* Date Bar */
+    .date-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .date-nav-btn {
+      background: transparent;
+      border: none;
+      font-size: 1.15rem;
+      padding: 6px 12px;
+      cursor: pointer;
+      color: var(--text);
+      border-radius: 8px;
+    }
+    .date-nav-btn:hover { background: var(--bg); }
+    .date-label {
+      font-weight: 700;
+      font-size: 0.98rem;
+      cursor: pointer;
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+    .date-label:hover { background: var(--bg); }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    /* Summary Dashboard */
+    .summary-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+    .ring-wrap {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      flex-shrink: 0;
+    }
+    .ring-wrap svg {
+      transform: rotate(-90deg);
+      width: 112px;
+      height: 112px;
+    }
+    .ring-bg { fill: none; stroke: #e5e7eb; stroke-width: 10; }
+    .ring-fg {
+      fill: none;
+      stroke: var(--primary);
+      stroke-width: 10;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.35s ease, stroke 0.25s ease;
+    }
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    .ring-kcal { font-size: 1.25rem; font-weight: 800; line-height: 1.1; }
+    .ring-sub { font-size: 0.72rem; color: var(--muted); font-weight: 600; }
+
+    .summary-stats {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .stat-box {
+      background: var(--bg);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .stat-label { font-size: 0.72rem; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .stat-val { font-size: 1.1rem; font-weight: 800; margin-top: 2px; }
+    .stat-val.over { color: var(--danger); }
+    .stat-val.good { color: var(--primary); }
+
+    /* Macro Bars */
+    .macros-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .macro-item label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+    .macro-item label span { color: var(--muted); font-weight: 600; }
+    .bar-track {
+      height: 7px;
+      background: #e5e7eb;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.3s ease;
+    }
+    .bar-p { background: var(--protein); }
+    .bar-c { background: var(--carbs); }
+    .bar-f { background: var(--fat); }
+
+    /* Meals */
+    .meal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .meal-title-wrap { display: flex; align-items: baseline; gap: 8px; }
+    .meal-title { font-size: 1rem; font-weight: 700; }
+    .meal-kcal { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+    .add-meal-btn {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border: none;
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .add-meal-btn:hover { filter: brightness(0.96); }
+
+    .log-list { list-style: none; }
+    .log-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 0;
+      border-top: 1px solid var(--border);
+    }
+    .log-item:first-child { border-top: none; padding-top: 2px; }
+    .log-info { flex: 1; min-width: 0; }
+    .log-name {
+      font-size: 0.92rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .log-meta { font-size: 0.76rem; color: var(--muted); }
+    .log-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .log-cal { font-weight: 700; font-size: 0.92rem; }
+    .del-btn {
+      background: transparent;
+      border: none;
+      color: #9ca3af;
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+    .del-btn:hover { color: var(--danger); background: #fee2e2; }
+    .empty-meal { font-size: 0.82rem; color: var(--muted); padding: 4px 0; }
+
+    /* 7-Day Chart */
+    .chart-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .chart-title h2 { font-size: 0.98rem; font-weight: 700; }
+    .chart-title span { font-size: 0.78rem; color: var(--muted); }
+    .chart-bars {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      align-items: end;
+      height: 130px;
+      padding-top: 16px;
+      position: relative;
+    }
+    .chart-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      cursor: pointer;
+    }
+    .chart-val { font-size: 0.68rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    .chart-bar-wrap {
+      width: 100%;
+      max-width: 34px;
+      height: 82px;
+      background: var(--bg);
+      border-radius: 8px;
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+    .chart-bar {
+      width: 100%;
+      background: var(--primary);
+      border-radius: 8px 8px 0 0;
+      transition: height 0.3s ease;
+    }
+    .chart-bar.over { background: var(--danger); }
+    .chart-bar.active { box-shadow: inset 0 0 0 2px #111827; }
+    .chart-day { font-size: 0.72rem; font-weight: 700; margin-top: 5px; color: var(--muted); }
+    .chart-col.selected .chart-day { color: var(--text); }
+
+    /* Floating Action Bar */
+    .fab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(
